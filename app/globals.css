@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+/*
+  Viajaí — identidade
+  Símbolo: um pino desenhado por duas rotas, turquesa e coral, que se encontram no topo.
+  Cores: espuma no fundo, oceano no texto, turquesa na marca, coral na ação principal.
+  Tipos: Gabarito nos títulos (geométrica e bem-humorada, desenhada por brasileiros),
+  Atkinson Hyperlegible Next no texto (legível para a vó e para o primo) e
+  Atkinson Hyperlegible Mono em chaves Pix, links e códigos, onde 0/O e l/1 não podem confundir.
+*/
+
+@theme {
+  --color-espuma: #f5f9f8;
+  --color-papel: #ffffff;
+  --color-oceano: #0c3b45;
+  --color-abismo: #072a31;
+  --color-nevoa: #4e6b71;
+  --color-linha: #d3e2df;
+  --color-turquesa: #10a5a0;
+  --color-turquesa-escuro: #0b7c78;
+  --color-turquesa-claro: #dcf2ef;
+  --color-coral: #ff6b45;
+  --color-coral-claro: #ffe4da;
+  --color-perigo: #b3261e;
+  --color-perigo-claro: #fce8e6;
+  --color-ok: #14714d;
+  --color-ok-claro: #e1f4ea;
+}
+
+@theme inline {
+  --font-display: var(--font-gabarito), "Avenir Next", system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-espuma);
+    color: var(--color-oceano);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2.5px solid var(--color-oceano);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-turquesa-claro);
+    color: var(--color-abismo);
+  }
+
+  input[type="date"] {
+    min-height: 3.25rem;
+  }
+}
+
+@layer components {
+  .titulo-hero {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 40px;
+    line-height: 1.02;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 768px) {
+    .titulo-hero {
+      font-size: 64px;
+    }
+  }
+
+  .titulo-pagina {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 31px;
+    line-height: 1.05;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+
+  .titulo-secao {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 1.15;
+    letter-spacing: -0.012em;
+  }
+
+  /* Código do destino, como nas etiquetas de bagagem. */
+  .codigo {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 0.84;
+    letter-spacing: -0.035em;
+  }
+
+  /* Rotas que se desenham da origem até o pino. Precisa de pathLength="1". */
+  .rota-anima {
+    stroke-dasharray: 1 2;
+    animation: rota-desenha 1.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .rota-surge {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rota-surge 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .rota-aparece {
+    animation: rota-aparece 0.5s ease-out both;
+    animation-delay: var(--d, 0ms);
+  }
+}
+
+@keyframes rota-desenha {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rota-surge {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rota-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rota-anima,
+  .rota-surge,
+  .rota-aparece {
+    animation: none;
+  }
+  .rota-anima {
+    stroke-dasharray: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,27 @@
+<!--
+  Template do e-mail de acesso (Supabase > Authentication > Emails > Magic Link).
+  Assunto sugerido: Seu acesso ao Viajaí
+  O link usa token_hash, então funciona mesmo se a pessoa abrir o e-mail em outro
+  aparelho. O código serve para quem pediu o acesso pelo celular e lê o e-mail no computador.
+-->
+<div style="margin:0;padding:32px 16px;background:#f2f5f8;font-family:Arial,Helvetica,sans-serif;color:#0b1d3a;">
+  <div style="max-width:460px;margin:0 auto;background:#ffffff;border-radius:18px;padding:32px 28px;">
+    <p style="margin:0 0 20px;font-size:20px;font-weight:bold;">Viajaí</p>
+    <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;">Seu acesso chegou</h1>
+    <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#33435c;">
+      Toque no botão para entrar e continuar planejando a viagem com o grupo.
+    </p>
+    <p style="margin:0 0 28px;">
+      <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next={{ .RedirectTo }}"
+         style="display:inline-block;background:#ffc20e;color:#0b1d3a;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 26px;border-radius:999px;">
+        Entrar no Viajaí
+      </a>
+    </p>
+    <p style="margin:0 0 8px;font-size:14px;color:#5a6a80;">Ou digite este código no app:</p>
+    <p style="margin:0 0 28px;font-family:'Courier New',monospace;font-size:28px;letter-spacing:6px;font-weight:bold;">{{ .Token }}</p>
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#5a6a80;">
+      O link e o código valem por pouco tempo e funcionam uma vez só. Se você não pediu esse acesso,
+      pode ignorar este e-mail.
+    </p>
+  </div>
+</div>
