@@ -33,18 +33,18 @@ Toda viagem em grupo começa igual: um grupo no WhatsApp, cem links soltos, ning
 - **Criar e editar viagem**: o cartão se monta enquanto você preenche.
 - **Convite por link**: vale 7 dias, vai direto para o WhatsApp e mostra uma prévia com o nome da viagem e as rotas do grupo. Quem organiza pode gerar um link novo ou desativar o atual.
 - **Pessoas**: quem organiza e quem participa, chave Pix de cada um com botão de copiar, tornar organizador, remover e sair. A viagem nunca fica sem organizador.
+- **Gastos e Pix**: cada um lança o que pagou e escolhe com quem dividir, igual para todos ou com valores diferentes. O Viajaí mostra o saldo de cada pessoa e o caminho com menos Pix para todo mundo ficar quite, com a chave de quem recebe e o **Pix Copia e Cola já com o valor**. Quem pagou marca "Já paguei" e o saldo se ajusta.
 - **Roteiro**: os dias da viagem como paradas de uma rota.
 - **Perfil**: nome e chave Pix, visível só para quem viaja com você.
 - **Instalável** na tela inicial do celular.
 
 ## Em construção
 
-| Fase | O que entra |
+| Parte | O que entra |
 | --- | --- |
-| 2. Lugares | Colar link do Instagram, TikTok, Google Maps ou de um site; foto automática e votos (Bora, Talvez, Não) |
-| 3. Roteiro e mapa | Lugares aprovados em cada dia e rota no mapa |
-| 4. Gastos e Pix | Quem pagou, quanto cada um deve e Pix com o valor certo |
-| 5. Reservas | Passagens e hospedagem com PDF, lista da viagem e lista pessoal |
+| Lugares | Colar link do Instagram, TikTok, Google Maps ou de um site; foto automática e votos (Bora, Talvez, Não) |
+| Roteiro e mapa | Lugares aprovados em cada dia e rota no mapa |
+| Reservas | Passagens e hospedagem com PDF, lista da viagem e lista pessoal |
 
 ## Identidade
 
@@ -82,7 +82,7 @@ Abra http://localhost:3000. O `.env.local` fica fora do Git.
 
 ## Configurar o Supabase
 
-1. **SQL Editor → New query**: cole [`supabase/migrations/20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql) e clique em **Run**.
+1. **SQL Editor → New query**: cole e rode, nesta ordem, [`20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql) e [`20261204120000_gastos.sql`](supabase/migrations/20261204120000_gastos.sql), da pasta `supabase/migrations`.
 2. **Project Settings → API Keys**: copie a URL do projeto e a **Publishable key** para o `.env.local` (e para a Vercel).
 3. **Authentication → URL Configuration**: Site URL com o endereço do app e, em Redirect URLs, `https://SEU-APP.vercel.app/**` e `http://localhost:3000/**`.
 4. **Quem consegue entrar**: sem SMTP próprio, o Supabase só envia e-mail para quem é da equipe do projeto. Para a família e os amigos, ative o **login com Google** (Authentication → Sign In / Providers) ou configure um SMTP (Resend e Brevo têm plano gratuito). Com SMTP, use o template [`supabase/templates/magic_link.html`](supabase/templates/magic_link.html) no e-mail de Magic Link: o link funciona em outro aparelho e o e-mail traz um código de 6 dígitos.
@@ -116,18 +116,23 @@ O plano gratuito da Vercel (Hobby) é para uso pessoal e não comercial, que é 
 - Permissões explícitas (`GRANT`) para cada tabela e função.
 - Convites com 122 bits aleatórios, validade de 7 dias e um link ativo por viagem.
 - A chave Pix de alguém só aparece para quem divide uma viagem com essa pessoa.
+- Gastos e acertos também só mudam por funções do banco: a soma das partes é sempre o total, valores ficam em centavos inteiros e só quem lançou, quem pagou ou quem organiza altera um gasto.
+- Ninguém sai nem é removido da viagem com contas a acertar. Os gastos de quem já saiu ficam travados, para o saldo dessa pessoa não mudar depois.
+- O Pix Copia e Cola só é montado quando o tipo da chave é inequívoco. Um número de 11 dígitos que pode ser CPF ou celular não vira código, porque errar a chave é mandar dinheiro para outra pessoa.
 - Sessão validada no servidor com `getClaims()` e redirecionamento depois do login só para caminhos internos.
 - Nenhuma chave no repositório: o app usa só a URL do projeto e a chave publicável, lidas das variáveis de ambiente. A senha do banco nunca entra no app.
 
 ## Testes do banco
 
-[`supabase/tests/`](supabase/tests) tem 77 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
+[`supabase/tests/`](supabase/tests) tem 149 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
 
 ```bash
 createdb viajai_test
 psql -d viajai_test -f supabase/tests/00_supabase_stub.sql
 psql -d viajai_test -f supabase/migrations/20261202000000_fase1_base.sql
+psql -d viajai_test -f supabase/migrations/20261204120000_gastos.sql
 psql -d viajai_test -f supabase/tests/20_fase1_test.sql
+psql -d viajai_test -f supabase/tests/30_gastos_test.sql
 ```
 
 ## Estrutura
@@ -138,11 +143,12 @@ app/                      rotas (Next.js App Router)
   auth/                   retorno do Google e do link do e-mail
   viagens/                suas viagens e nova viagem
   viagens/[id]/(abas)/    lugares, roteiro, gastos, reservas, pessoas
+  viagens/[id]/gastos/    lançar e editar gasto
   convite/[token]/        página do convite e imagem do WhatsApp
   perfil/                 nome e chave Pix
   api/keepalive/          tarefa diária
 components/               cartão da viagem, rotas, logo, telas
-lib/                      Supabase, datas, validação, geometria da marca
+lib/                      Supabase, datas, dinheiro, Pix, validação, geometria da marca
 supabase/                 migração, template de e-mail e testes
 docs/marca/               logo e ilustrações deste README
 proxy.ts                  renova a sessão a cada requisição

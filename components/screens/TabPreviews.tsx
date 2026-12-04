@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { tripDays, weekdayDate } from '@/lib/trips'
-import type { Person } from '@/lib/types'
 import { buttonClass, cardClass } from '@/lib/ui'
-import { Avatar } from '../Avatar'
-import { IconCheck, IconPin, IconTicket } from '../icons'
+import { IconPin, IconTicket } from '../icons'
 import { PinMark } from '../Logo'
 
 function capitalizeFirst(text: string): string {
@@ -147,60 +145,6 @@ export function ItineraryPreview({
           )
         })}
       </ol>
-    </section>
-  )
-}
-
-export function ExpensesPreview({
-  people,
-  pixByPerson,
-  myId,
-}: {
-  people: Person[]
-  pixByPerson: Record<string, boolean>
-  myId: string
-}) {
-  const withPix = people.filter((person) => pixByPerson[person.id]).length
-  const iMissPix = !pixByPerson[myId]
-
-  return (
-    <section className="mt-6 space-y-4">
-      <div className={`${cardClass} p-5`}>
-        <h1 className="titulo-secao">Gastos e Pix</h1>
-        <p className="mt-2 text-[16px] leading-relaxed">
-          Quem pagou o quê, quanto cada um deve e o Pix com o valor certo para acertar no fim. Essa parte
-          chega na próxima versão.
-        </p>
-        <p className="mt-4 text-[16px] font-bold">
-          {withPix} de {people.length} {people.length === 1 ? 'pessoa já cadastrou' : 'pessoas já cadastraram'}{' '}
-          a chave Pix
-        </p>
-        {iMissPix ? (
-          <Link href="/perfil" className={buttonClass('primary', 'mt-4')}>
-            Cadastrar minha chave Pix
-          </Link>
-        ) : null}
-      </div>
-
-      <ul className={`${cardClass} divide-y divide-linha`}>
-        {people.map((person) => (
-          <li key={person.id} className="flex items-center gap-3 px-4 py-3">
-            <Avatar person={person} size={36} />
-            <span className="min-w-0 flex-1 truncate text-[16px]">
-              {person.name}
-              {person.id === myId ? <span className="text-nevoa"> (você)</span> : null}
-            </span>
-            {pixByPerson[person.id] ? (
-              <span className="inline-flex items-center gap-1 text-[14px] font-bold text-ok">
-                <IconCheck className="h-4 w-4" />
-                Pix cadastrado
-              </span>
-            ) : (
-              <span className="text-[14px] text-nevoa">Sem Pix</span>
-            )}
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }

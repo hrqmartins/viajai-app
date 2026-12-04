@@ -10,6 +10,17 @@ const MESSAGES: Record<string, string> = {
     'A viagem precisa de pelo menos uma pessoa organizando. Torne outra pessoa organizadora antes.',
   not_member: 'Essa pessoa não está mais na viagem.',
   use_leave: 'Para sair da viagem, use o botão Sair da viagem.',
+  pending_balance: 'Essa pessoa ainda tem contas a acertar nos Gastos. Acertem tudo antes de remover.',
+  pending_balance_self: 'Você ainda tem contas a acertar nos Gastos. Acerte tudo antes de sair.',
+  expense_not_found: 'Esse gasto não existe mais. Talvez alguém tenha apagado.',
+  expense_locked: 'Esse gasto envolve quem saiu da viagem e não pode mais ser alterado.',
+  settlement_not_found: 'Esse acerto não existe mais.',
+  settlement_locked: 'Esse acerto envolve quem saiu da viagem e não pode ser desfeito.',
+  invalid_participant: 'Só dá para incluir quem está na viagem. Atualize a página e tente de novo.',
+  empty_split: 'Escolha com quem dividir.',
+  shares_mismatch: 'A soma das partes precisa dar o total do gasto.',
+  invalid_amount: 'O valor precisa ser maior que zero e de até R$ 1.000.000,00.',
+  invalid_settlement: 'Não deu para registrar esse acerto. Atualize a página e tente de novo.',
 }
 
 type DbError = { message?: string; code?: string } | null | undefined
@@ -23,6 +34,8 @@ export function friendlyError(
   if (MESSAGES[key]) return MESSAGES[key]
   if (error.code === '42501') return MESSAGES.forbidden
   if (error.code === '28000') return MESSAGES.not_authenticated
-  if (error.code === '23514') return 'Algum campo ficou fora do formato. Confira e tente de novo.'
+  if (error.code === '23514' || error.code === '23502') {
+    return 'Algum campo ficou fora do formato. Confira e tente de novo.'
+  }
   return fallback
 }

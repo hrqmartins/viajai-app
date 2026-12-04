@@ -45,6 +45,35 @@ export type InvitePreview = {
   is_member: boolean
 }
 
+export type ExpenseShareRow = {
+  user_id: string
+  share_cents: number
+}
+
+export type ExpenseRow = {
+  id: string
+  trip_id: string
+  description: string
+  amount_cents: number
+  paid_by: string
+  spent_on: string
+  category: string
+  split_mode: 'igual' | 'valores'
+  created_by: string | null
+  created_at: string
+  expense_shares: ExpenseShareRow[]
+}
+
+export type SettlementRow = {
+  id: string
+  from_user: string
+  to_user: string
+  amount_cents: number
+  paid_on: string
+  created_by: string | null
+  created_at: string
+}
+
 /** Pessoa como aparece nos avatares e listas. */
 export type Person = {
   id: string

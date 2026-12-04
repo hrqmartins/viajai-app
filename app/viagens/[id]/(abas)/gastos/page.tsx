@@ -1,22 +1,36 @@
 import { notFound } from 'next/navigation'
-import { ExpensesPreview } from '@/components/screens/TabPreviews'
+import { ExpensesScreen } from '@/components/screens/ExpensesScreen'
 import { requireUser } from '@/lib/auth'
-import { getTrip } from '@/lib/data'
-import { memberToPerson, sortMembers } from '@/lib/trips'
+import { getTrip, listExpenses, listSettlements } from '@/lib/data'
+import { buildExpensesView } from '@/lib/expenses'
+import { todayISO } from '@/lib/trips'
 import { isUuid } from '@/lib/validation'
+import { addSettlement, deleteSettlement } from '../../gastos/actions'
 
 export default async function ExpensesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!isUuid(id)) notFound()
   const user = await requireUser(`/viagens/${id}/gastos`)
-  const trip = await getTrip(id)
+
+  const [trip, expenses, settlements] = await Promise.all([getTrip(id), listExpenses(id), listSettlements(id)])
   if (!trip) notFound()
 
-  const members = sortMembers(trip.trip_members)
-  const pixByPerson: Record<string, boolean> = {}
-  for (const member of members) pixByPerson[member.user_id] = Boolean(member.profiles?.pix_key)
+  const view = buildExpensesView({
+    tripId: trip.id,
+    members: trip.trip_members,
+    myId: user.id,
+    expenses,
+    settlements,
+    today: todayISO(),
+  })
 
   return (
-    <ExpensesPreview people={members.map(memberToPerson)} pixByPerson={pixByPerson} myId={user.id} />
+    <ExpensesScreen
+      view={view}
+      actions={{
+        addSettlement: addSettlement.bind(null, trip.id),
+        deleteSettlement: deleteSettlement.bind(null, trip.id),
+      }}
+    />
   )
 }

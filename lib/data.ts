@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { createClient } from './supabase/server'
-import type { InvitePreview, InviteRow, ProfileRow, TripRow } from './types'
+import type { ExpenseRow, InvitePreview, InviteRow, ProfileRow, SettlementRow, TripRow } from './types'
 
 // Todas as consultas passam pelo RLS: quem não participa recebe vazio.
 
@@ -64,3 +64,38 @@ export const getInvitePreview = cache(async (token: string): Promise<InvitePrevi
   const rows = (data ?? []) as InvitePreview[]
   return rows[0] ?? null
 })
+
+const EXPENSE_FIELDS =
+  'id, trip_id, description, amount_cents, paid_by, spent_on, category, split_mode, created_by, created_at, expense_shares(user_id, share_cents)'
+
+/** Gastos da viagem, do mais recente para o mais antigo, com a parte de cada pessoa. */
+export async function listExpenses(tripId: string): Promise<ExpenseRow[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('expenses')
+    .select(EXPENSE_FIELDS)
+    .eq('trip_id', tripId)
+    .order('spent_on', { ascending: false })
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(`Não foi possível carregar os gastos: ${error.message}`)
+  return (data ?? []) as unknown as ExpenseRow[]
+}
+
+export async function getExpense(expenseId: string): Promise<ExpenseRow | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('expenses').select(EXPENSE_FIELDS).eq('id', expenseId).maybeSingle()
+  if (error) throw new Error(`Não foi possível carregar o gasto: ${error.message}`)
+  return (data as unknown as ExpenseRow | null) ?? null
+}
+
+export async function listSettlements(tripId: string): Promise<SettlementRow[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('settlements')
+    .select('id, from_user, to_user, amount_cents, paid_on, created_by, created_at')
+    .eq('trip_id', tripId)
+    .order('paid_on', { ascending: false })
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(`Não foi possível carregar os acertos: ${error.message}`)
+  return (data ?? []) as unknown as SettlementRow[]
+}

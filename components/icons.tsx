@@ -178,3 +178,62 @@ export function IconGoogleG({ className }: IconProps) {
     </svg>
   )
 }
+
+// Categorias dos gastos ---------------------------------------------------------
+
+export function IconBed({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <path d="M3.5 6v13.5M3.5 15.5h17M20.5 19.5v-6a2.5 2.5 0 0 0-2.5-2.5h-6.5v4.5" />
+      <circle cx="7.4" cy="12.4" r="1.9" />
+    </svg>
+  )
+}
+
+export function IconFork({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <path d="M6.5 3.5v5.2a2.5 2.5 0 0 0 5 0V3.5M9 3.5v17" />
+      <path d="M17.5 20.5v-17c-2.2 1.3-3.4 4.1-3.4 7.7 0 1 .6 1.6 1.6 1.6h1.8" />
+    </svg>
+  )
+}
+
+export function IconCar({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <path d="M5 17H3.8v-4.6l1.7-4A2.2 2.2 0 0 1 7.5 7h9a2.2 2.2 0 0 1 2 1.4l1.7 4V17H19" />
+      <path d="M3.8 12.4h16.4M9.6 17h4.8" />
+      <circle cx="7.3" cy="17.2" r="1.9" />
+      <circle cx="16.7" cy="17.2" r="1.9" />
+    </svg>
+  )
+}
+
+export function IconSun({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <circle cx="12" cy="12" r="3.9" />
+      <path d="M12 3.2v1.9M12 18.9v1.9M3.2 12h1.9M18.9 12h1.9M5.8 5.8l1.3 1.3M16.9 16.9l1.3 1.3M5.8 18.2l1.3-1.3M16.9 7.1l1.3-1.3" />
+    </svg>
+  )
+}
+
+export function IconCart({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <path d="M3.5 4.5h2.3l2 10a1.6 1.6 0 0 0 1.6 1.3h7.5a1.6 1.6 0 0 0 1.6-1.2L20 8.2H6.4" />
+      <circle cx="9.8" cy="19.4" r="1.3" />
+      <circle cx="16.8" cy="19.4" r="1.3" />
+    </svg>
+  )
+}
+
+export function IconReceipt({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z" />
+      <path d="M9 8h6M9 11.5h6M9 15h3.5" />
+    </svg>
+  )
+}
