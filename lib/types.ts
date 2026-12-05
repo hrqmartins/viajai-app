@@ -123,6 +123,8 @@ export type BookingRow = {
   location: string | null
   url: string | null
   notes: string | null
+  file_path: string | null
+  file_name: string | null
   created_by: string | null
   created_at: string
 }

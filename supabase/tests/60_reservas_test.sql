@@ -25,26 +25,26 @@ declare
 begin
   perform test.as_user('00000000-0000-0000-0000-00000000000b');
   b := public.save_booking(v, null, 'voo', '  Voo GRU → FOR ', ' XPTO12 ', '2027-07-10', '06:40', '2027-07-10', '09:55',
-                           'Guarulhos, terminal 2', 'https://www.voegol.com.br/minhas-viagens', ' Bagagem de 23 kg ');
+                           'Guarulhos, terminal 2', 'https://www.voegol.com.br/minhas-viagens', ' Bagagem de 23 kg ', null, null);
   perform test.put('b_voo', b::text);
   perform test.ok((select title = 'Voo GRU → FOR' and code = 'XPTO12' and notes = 'Bagagem de 23 kg' from public.bookings where id = b), 'Bruno lança o voo sem espaços sobrando');
   perform test.ok((select count(*) from public.activity where trip_id = v and kind = 'booking_added') = 1, 'reserva nova vai para o histórico');
 
   perform test.as_user('00000000-0000-0000-0000-00000000000c');
   perform test.ok((select count(*) from public.bookings where trip_id = v) = 1, 'Carla vê a reserva do grupo');
-  perform test.ok(test.err(format('select public.save_booking(%L, %L, ''voo'', ''Voo mudado'', null, null, null, null, null, null, null, null)', v, b)) = 'forbidden', 'Carla não muda a reserva do Bruno');
+  perform test.ok(test.err(format('select public.save_booking(%L, %L, ''voo'', ''Voo mudado'', null, null, null, null, null, null, null, null, null, null)', v, b)) = 'forbidden', 'Carla não muda a reserva do Bruno');
   perform test.ok(test.err(format('select public.delete_booking(%L)', b)) = 'forbidden', 'Carla não apaga a reserva do Bruno');
   h := public.save_booking(v, null, 'hospedagem', 'Pousada do Vento', null, '2027-07-10', '14:00', '2027-07-17', '11:00',
-                           null, null, null);
+                           null, null, null, null, null);
   perform test.ok((select ends_on = '2027-07-17' from public.bookings where id = h), 'Carla lança a hospedagem');
 
   perform test.as_user('00000000-0000-0000-0000-00000000000a');
-  perform public.save_booking(v, b, 'voo', 'Voo GRU → FOR', 'XPTO99', '2027-07-10', '07:10', '2027-07-10', '10:25', null, null, null);
+  perform public.save_booking(v, b, 'voo', 'Voo GRU → FOR', 'XPTO99', '2027-07-10', '07:10', '2027-07-10', '10:25', null, null, null, null, null);
   perform test.ok((select code = 'XPTO99' and starts_at = '07:10' and location is null from public.bookings where id = b), 'quem organiza corrige a reserva de outra pessoa');
 
   perform test.as_user('00000000-0000-0000-0000-00000000000d');
   perform test.ok((select count(*) from public.bookings where trip_id = v) = 0, 'Duda, de fora, não vê as reservas');
-  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Intruso'', null, null, null, null, null, null, null, null)', v)) = 'forbidden', 'Duda não lança reserva');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Intruso'', null, null, null, null, null, null, null, null, null, null)', v)) = 'forbidden', 'Duda não lança reserva');
   perform test.ok(test.err(format('select public.delete_booking(%L)', b)) = 'booking_not_found', 'Duda não apaga reserva');
 
   perform test.as_user(null);
@@ -60,12 +60,12 @@ declare
   other uuid := (select id from public.trips where name = 'Roteiro em Ubatuba');
 begin
   perform test.as_user('00000000-0000-0000-0000-00000000000b');
-  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''   '', null, null, null, null, null, null, null, null)', v)) like '%violates check constraint%', 'reserva sem nome é recusada');
-  perform test.ok(test.err(format('select public.save_booking(%L, null, ''foguete'', ''Lua'', null, null, null, null, null, null, null, null)', v)) like '%violates check constraint%', 'tipo que não existe é recusado');
-  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Volta'', null, ''2027-07-17'', null, ''2027-07-16'', null, null, null, null)', v)) like '%bookings_end_after_start%', 'fim antes do começo é recusado');
-  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Volta'', null, null, ''10:00'', null, null, null, null, null)', v)) like '%bookings_time_needs_date%', 'horário sem data é recusado');
-  perform test.ok(test.err(format('select public.save_booking(%L, null, ''outro'', ''Link'', null, null, null, null, null, null, ''javascript:alert(1)'', null)', v)) like '%violates check constraint%', 'link que não é http é recusado');
-  perform test.ok(test.err(format('select public.save_booking(%L, %L, ''voo'', ''Trocar de viagem'', null, null, null, null, null, null, null, null)', other, b)) in ('booking_not_found', 'forbidden'), 'reserva não muda de viagem');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''   '', null, null, null, null, null, null, null, null, null, null)', v)) like '%violates check constraint%', 'reserva sem nome é recusada');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''foguete'', ''Lua'', null, null, null, null, null, null, null, null, null, null)', v)) like '%violates check constraint%', 'tipo que não existe é recusado');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Volta'', null, ''2027-07-17'', null, ''2027-07-16'', null, null, null, null, null, null)', v)) like '%bookings_end_after_start%', 'fim antes do começo é recusado');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Volta'', null, null, ''10:00'', null, null, null, null, null, null, null)', v)) like '%bookings_time_needs_date%', 'horário sem data é recusado');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''outro'', ''Link'', null, null, null, null, null, null, ''javascript:alert(1)'', null, null, null)', v)) like '%violates check constraint%', 'link que não é http é recusado');
+  perform test.ok(test.err(format('select public.save_booking(%L, %L, ''voo'', ''Trocar de viagem'', null, null, null, null, null, null, null, null, null, null)', other, b)) in ('booking_not_found', 'forbidden'), 'reserva não muda de viagem');
   perform public.delete_booking(b);
   perform test.ok((select count(*) from public.bookings where id = b) = 0, 'Bruno apaga a própria reserva');
   perform test.ok((select count(*) from public.activity where trip_id = v and kind = 'booking_deleted') = 1, 'reserva apagada vai para o histórico');
@@ -136,6 +136,42 @@ begin
   perform test.ok((select count(*) from public.checklist_items where id = p) = 0, 'Bruno apaga o próprio item');
   perform test.ok(test.err(format('update public.checklist_items set done = true where trip_id = %L', v)) like 'permission denied%', 'ninguém muda a lista direto na tabela');
   perform test.ok(test.err(format('select public.visible_checklist_item(%L)', test.val('c_protetor'))) like 'permission denied%', 'a função interna não fica exposta');
+end $$;
+reset role;
+
+-- PDF ou foto da reserva -----------------------------------------------------------
+do $$
+declare
+  v uuid := test.val('b_trip')::uuid;
+  other uuid := (select id from public.trips where name = 'Roteiro em Ubatuba');
+  f text;
+  b uuid;
+  n int;
+begin
+  f := v::text || '/3e1f0b9d-6a44-4d55-a8c2-7f3c2a109b1e.pdf';
+  perform test.as_user('00000000-0000-0000-0000-00000000000b');
+  b := public.save_booking(v, null, 'voo', 'Voo de volta', null, null, null, null, null, null, null, null, f, '  cartao-de-embarque.pdf ');
+  perform test.ok((select file_path = f and file_name = 'cartao-de-embarque.pdf' from public.bookings where id = b), 'reserva guarda o PDF da pasta da viagem');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Outro'', null, null, null, null, null, null, null, null, %L, ''x.pdf'')', v, other::text || '/3e1f0b9d-6a44-4d55-a8c2-7f3c2a109b1e.pdf')) = 'invalid_file', 'arquivo de outra viagem é recusado');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Outro'', null, null, null, null, null, null, null, null, %L, ''x.exe'')', v, v::text || '/programa.exe')) like '%violates check constraint%', 'só PDF e foto com nome aleatório');
+  perform test.ok(test.err(format('select public.save_booking(%L, null, ''voo'', ''Outro'', null, null, null, null, null, null, null, null, %L, '' '')', v, f)) like '%bookings_file_pair%', 'arquivo precisa de nome');
+  perform test.ok(public.delete_booking(b) = f, 'apagar a reserva devolve o arquivo para tirar do Storage');
+
+  perform test.ok((select not public and file_size_limit = 10485760 from storage.buckets where id = 'reservas'), 'bucket das reservas é privado e aceita até 10 MB');
+  insert into storage.objects (bucket_id, name) values ('reservas', f);
+  perform test.ok(true, 'Bruno envia o PDF para a pasta da viagem');
+  perform test.as_user('00000000-0000-0000-0000-00000000000c');
+  perform test.ok((select count(*) from storage.objects where bucket_id = 'reservas') = 1, 'Carla, da viagem, abre o PDF');
+  perform test.as_user('00000000-0000-0000-0000-00000000000d');
+  perform test.ok((select count(*) from storage.objects where bucket_id = 'reservas') = 0, 'Duda, de fora, não abre o PDF');
+  perform test.ok(test.err(format('insert into storage.objects (bucket_id, name) values (''reservas'', %L)', v::text || '/a.pdf')) like '%row-level security%', 'Duda não envia arquivo para a viagem');
+  delete from storage.objects where bucket_id = 'reservas';
+  get diagnostics n = row_count;
+  perform test.ok(n = 0, 'Duda não apaga o PDF');
+  perform test.as_user('00000000-0000-0000-0000-00000000000b');
+  delete from storage.objects where bucket_id = 'reservas';
+  get diagnostics n = row_count;
+  perform test.ok(n = 1, 'quem está na viagem apaga o PDF');
 end $$;
 reset role;
 

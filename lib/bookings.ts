@@ -36,11 +36,23 @@ export type BookingInput = {
   location: string | null
   url: string | null
   notes: string | null
+  /** Arquivo já enviado ao Storage pelo navegador: <viagem>/<aleatório>.<ext> */
+  filePath: string | null
+  fileName: string | null
 }
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const UUID_PART = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+export const BOOKING_FILE_PATH = new RegExp(`^${UUID_PART}/${UUID_PART}\\.(pdf|jpg|png|webp)$`)
+export const BOOKING_FILE_TYPES: Record<string, 'pdf' | 'jpg' | 'png' | 'webp'> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+export const BOOKING_FILE_MAX_BYTES = 10 * 1024 * 1024
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/
 
 function shortTime(value: string | null | undefined): string | null {
@@ -63,6 +75,8 @@ export function parseBookingForm(formData: FormData): Result<BookingInput> {
   const location = get('location')
   const url = get('url')
   const notes = get('notes')
+  const filePath = get('file_path')
+  const fileName = get('file_name').replace(/\s+/g, ' ').slice(0, 120)
 
   if (!isBookingKind(kind)) return { ok: false, error: 'Escolha o tipo da reserva.' }
   if (!title) return { ok: false, error: 'Dê um nome para a reserva, como "Voo de ida" ou o nome da pousada.' }
@@ -91,6 +105,9 @@ export function parseBookingForm(formData: FormData): Result<BookingInput> {
     if (!valid) return { ok: false, error: 'Esse link não parece válido. Copie de novo o endereço da reserva.' }
   }
   if (notes.length > 500) return { ok: false, error: 'As observações podem ter até 500 caracteres.' }
+  if (filePath && (!BOOKING_FILE_PATH.test(filePath) || !fileName)) {
+    return { ok: false, error: 'Não deu para anexar esse arquivo. Envie de novo.' }
+  }
 
   return {
     ok: true,
@@ -105,12 +122,25 @@ export function parseBookingForm(formData: FormData): Result<BookingInput> {
       location: location || null,
       url: url || null,
       notes: notes || null,
+      filePath: filePath || null,
+      fileName: filePath ? fileName : null,
     },
   }
 }
 
 export type BookingFormValues = Record<
-  'kind' | 'title' | 'code' | 'starts_on' | 'starts_at' | 'ends_on' | 'ends_at' | 'location' | 'url' | 'notes',
+  | 'kind'
+  | 'title'
+  | 'code'
+  | 'starts_on'
+  | 'starts_at'
+  | 'ends_on'
+  | 'ends_at'
+  | 'location'
+  | 'url'
+  | 'notes'
+  | 'file_path'
+  | 'file_name',
   string
 >
 
@@ -126,6 +156,8 @@ export function bookingFormDefaults(row: BookingRow | null, startDate: string | 
     location: row?.location ?? '',
     url: row?.url ?? '',
     notes: row?.notes ?? '',
+    file_path: row?.file_path ?? '',
+    file_name: row?.file_name ?? '',
   }
 }
 
@@ -144,6 +176,8 @@ export type BookingView = {
   location: string | null
   url: string | null
   notes: string | null
+  /** Nome do PDF ou da foto anexada. */
+  fileName: string | null
   addedBy: string
   canEdit: boolean
   past: boolean
@@ -220,6 +254,7 @@ export function buildBookingsView({
       location: row.location,
       url: row.url,
       notes: row.notes,
+      fileName: row.file_path ? row.file_name : null,
       addedBy: row.created_by === myId ? 'Você lançou' : adder ? `${firstName(adder.name)} lançou` : 'Lançada por quem saiu',
       canEdit: row.created_by === myId || isOrganizer,
       past: lastDay ? daysBetween(lastDay, today) > 0 : false,

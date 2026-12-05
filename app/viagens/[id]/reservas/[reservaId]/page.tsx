@@ -36,6 +36,7 @@ export default async function EditBookingPage({ params }: { params: Promise<{ id
             <p className="mt-1.5 text-[15px] text-nevoa">{trip.name}</p>
             <BookingForm
               mode="edit"
+              tripId={trip.id}
               action={saveBooking.bind(null, trip.id, booking.id)}
               defaults={bookingFormDefaults(booking, trip.start_date)}
             />

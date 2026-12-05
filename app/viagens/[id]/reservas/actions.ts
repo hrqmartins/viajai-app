@@ -15,7 +15,21 @@ function bookingsPath(tripId: string) {
   return `/viagens/${tripId}/reservas`
 }
 
-const FIELDS = ['kind', 'title', 'code', 'starts_on', 'starts_at', 'ends_on', 'ends_at', 'location', 'url', 'notes']
+const FIELDS = [
+  'kind',
+  'title',
+  'code',
+  'starts_on',
+  'starts_at',
+  'ends_on',
+  'ends_at',
+  'location',
+  'url',
+  'notes',
+  'file_path',
+  'file_name',
+]
+const BUCKET = 'reservas'
 
 function formValues(formData: FormData): Record<string, string> {
   return Object.fromEntries(
@@ -45,8 +59,21 @@ export async function saveBooking(
   const parsed = parseBookingForm(formData)
   if (!parsed.ok) return { error: parsed.error, values }
   const input = parsed.value
+  if (input.filePath && !input.filePath.startsWith(`${tripId}/`)) {
+    return { error: 'Não deu para anexar esse arquivo. Envie de novo.', values }
+  }
 
   const supabase = await createClient()
+  // Arquivo que a reserva tinha antes: sai do Storage se for trocado ou tirado.
+  let previousFile: string | null = null
+  let previousName = ''
+  if (bookingId) {
+    const { data } = await supabase.from('bookings').select('file_path, file_name').eq('id', bookingId).maybeSingle()
+    const row = data as { file_path: string | null; file_name: string | null } | null
+    previousFile = row?.file_path ?? null
+    previousName = row?.file_name ?? ''
+  }
+
   const { error } = await supabase.rpc('save_booking', {
     p_trip_id: tripId,
     p_booking_id: bookingId,
@@ -60,8 +87,18 @@ export async function saveBooking(
     p_location: input.location,
     p_url: input.url,
     p_notes: input.notes,
+    p_file_path: input.filePath,
+    p_file_name: input.fileName,
   })
-  if (error) return { error: bookingError(error), values }
+  if (error) {
+    // O arquivo novo sai do Storage e o formulário volta com o que a reserva já tinha.
+    if (input.filePath && input.filePath !== previousFile) {
+      await supabase.storage.from(BUCKET).remove([input.filePath])
+      return { error: bookingError(error), values: { ...values, file_path: previousFile ?? '', file_name: previousName } }
+    }
+    return { error: bookingError(error), values }
+  }
+  if (previousFile && previousFile !== input.filePath) await supabase.storage.from(BUCKET).remove([previousFile])
 
   revalidatePath(bookingsPath(tripId))
   redirect(bookingsPath(tripId))
@@ -77,8 +114,9 @@ export async function deleteBooking(
   await requireUser(`${bookingsPath(tripId)}/${bookingId}`)
 
   const supabase = await createClient()
-  const { error } = await supabase.rpc('delete_booking', { p_booking_id: bookingId })
+  const { data, error } = await supabase.rpc('delete_booking', { p_booking_id: bookingId })
   if (error) return { error: bookingError(error) }
+  if (typeof data === 'string' && data) await supabase.storage.from(BUCKET).remove([data])
 
   revalidatePath(bookingsPath(tripId))
   redirect(bookingsPath(tripId))

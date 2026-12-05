@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Viajaí · Reservas e listas
--- Reservas (voo, hospedagem, carro, ingresso…) com código, datas e link;
+-- Reservas (voo, hospedagem, carro, ingresso…) com código, datas, link e o PDF;
 -- a lista da viagem, com quem leva cada coisa; e a lista pessoal, que só a
 -- própria pessoa vê. Tudo só muda por funções do banco.
 -- Rode depois de 20261205130000_roteiro.sql.
@@ -22,9 +22,16 @@ create table public.bookings (
   location   text check (location is null or char_length(location) <= 200),
   url        text check (url is null or (url ~ '^https?://[^\s]+$' and char_length(url) <= 2000)),
   notes      text check (notes is null or char_length(notes) <= 500),
+  -- Arquivo no Storage (bucket privado reservas): <viagem>/<aleatório>.<ext>
+  file_path  text check (
+    file_path is null or file_path ~
+      '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(pdf|jpg|png|webp)$'
+  ),
+  file_name  text check (file_name is null or char_length(file_name) between 1 and 120),
   created_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint bookings_file_pair check ((file_path is null) = (file_name is null)),
   constraint bookings_time_needs_date check (
     (starts_at is null or starts_on is not null) and (ends_at is null or ends_on is not null)
   ),
@@ -87,7 +94,9 @@ create function public.save_booking(
   p_ends_at    time,
   p_location   text,
   p_url        text,
-  p_notes      text
+  p_notes      text,
+  p_file_path  text,
+  p_file_name  text
 )
 returns uuid
 language plpgsql
@@ -105,18 +114,22 @@ begin
   if not public.is_trip_member(p_trip_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  if p_file_path is not null and split_part(p_file_path, '/', 1) <> p_trip_id::text then
+    raise exception 'invalid_file';
+  end if;
 
   if p_booking_id is null then
     if (select count(*) from public.bookings where trip_id = p_trip_id) >= 200 then
       raise exception 'too_many_bookings';
     end if;
     insert into public.bookings
-      (trip_id, kind, title, code, starts_on, starts_at, ends_on, ends_at, location, url, notes, created_by)
+      (trip_id, kind, title, code, starts_on, starts_at, ends_on, ends_at, location, url, notes,
+       file_path, file_name, created_by)
     values
       (p_trip_id, coalesce(p_kind, 'outro'), btrim(p_title), nullif(btrim(coalesce(p_code, '')), ''),
        p_starts_on, p_starts_at, p_ends_on, p_ends_at,
        nullif(btrim(coalesce(p_location, '')), ''), nullif(btrim(coalesce(p_url, '')), ''),
-       nullif(btrim(coalesce(p_notes, '')), ''), v_uid)
+       nullif(btrim(coalesce(p_notes, '')), ''), p_file_path, nullif(btrim(coalesce(p_file_name, '')), ''), v_uid)
     returning id into v_id;
 
     insert into public.activity (trip_id, actor_id, kind, payload)
@@ -142,14 +155,17 @@ begin
          ends_at   = p_ends_at,
          location  = nullif(btrim(coalesce(p_location, '')), ''),
          url       = nullif(btrim(coalesce(p_url, '')), ''),
-         notes     = nullif(btrim(coalesce(p_notes, '')), '')
+         notes     = nullif(btrim(coalesce(p_notes, '')), ''),
+         file_path = p_file_path,
+         file_name = nullif(btrim(coalesce(p_file_name, '')), '')
    where id = p_booking_id;
   return p_booking_id;
 end;
 $$;
 
+-- Apaga e devolve o caminho do arquivo, para o app tirar do Storage.
 create function public.delete_booking(p_booking_id uuid)
-returns void
+returns text
 language plpgsql
 security definer
 set search_path = ''
@@ -172,6 +188,7 @@ begin
   delete from public.bookings where id = p_booking_id;
   insert into public.activity (trip_id, actor_id, kind, payload)
   values (v_booking.trip_id, v_uid, 'booking_deleted', jsonb_build_object('title', v_booking.title));
+  return v_booking.file_path;
 end;
 $$;
 
@@ -313,29 +330,79 @@ end;
 $$;
 
 
--- 5. Permissões explícitas (Data API) --------------------------------------------
+-- 5. Arquivos das reservas no Storage ---------------------------------------------
+-- Bucket privado: o arquivo só abre por link assinado, pedido por quem está na viagem.
+
+create function public.can_use_trip_file(p_name text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_folder text := split_part(coalesce(p_name, ''), '/', 1);
+begin
+  if v_folder !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    return false;
+  end if;
+  return public.is_trip_member(v_folder::uuid);
+end;
+$$;
+
+do $storage$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('reservas', 'reservas', false, 10485760,
+            array['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+    on conflict (id) do nothing;
+
+    execute $p$
+      create policy "Reservas: quem está na viagem envia arquivos"
+        on storage.objects for insert to authenticated
+        with check (bucket_id = 'reservas' and public.can_use_trip_file(name))
+    $p$;
+    execute $p$
+      create policy "Reservas: quem está na viagem abre os arquivos"
+        on storage.objects for select to authenticated
+        using (bucket_id = 'reservas' and public.can_use_trip_file(name))
+    $p$;
+    execute $p$
+      create policy "Reservas: quem está na viagem apaga arquivos"
+        on storage.objects for delete to authenticated
+        using (bucket_id = 'reservas' and public.can_use_trip_file(name))
+    $p$;
+  end if;
+end
+$storage$;
+
+
+-- 6. Permissões explícitas (Data API) --------------------------------------------
 
 revoke all on table public.bookings, public.checklist_items from anon, authenticated;
 grant select on table public.bookings, public.checklist_items to authenticated;
 grant all on table public.bookings, public.checklist_items to service_role;
 
 revoke execute on function
-  public.save_booking(uuid, uuid, text, text, text, date, time, date, time, text, text, text),
+  public.save_booking(uuid, uuid, text, text, text, date, time, date, time, text, text, text, text, text),
   public.delete_booking(uuid),
   public.add_checklist_item(uuid, text, boolean, uuid),
   public.visible_checklist_item(uuid),
   public.set_checklist_done(uuid, boolean),
   public.claim_checklist_item(uuid, boolean),
-  public.delete_checklist_item(uuid)
+  public.delete_checklist_item(uuid),
+  public.can_use_trip_file(text)
   from public, anon, authenticated;
 
 grant execute on function
-  public.save_booking(uuid, uuid, text, text, text, date, time, date, time, text, text, text),
+  public.save_booking(uuid, uuid, text, text, text, date, time, date, time, text, text, text, text, text),
   public.delete_booking(uuid),
   public.add_checklist_item(uuid, text, boolean, uuid),
   public.set_checklist_done(uuid, boolean),
   public.claim_checklist_item(uuid, boolean),
-  public.delete_checklist_item(uuid)
+  public.delete_checklist_item(uuid),
+  public.can_use_trip_file(text)
   to authenticated;
 
 grant execute on all functions in schema public to service_role;

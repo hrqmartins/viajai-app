@@ -4,7 +4,7 @@ import { alertClass, buttonClass, cardClass, inputBase } from '@/lib/ui'
 import { Avatar } from '../Avatar'
 import { CopyButton } from '../CopyButton'
 import { BookingKindIcon } from '../BookingKindIcon'
-import { IconCheck, IconExternal, IconPlus } from '../icons'
+import { IconCheck, IconExternal, IconPlus, IconReceipt } from '../icons'
 import { PinMark } from '../Logo'
 
 type FormAction = (formData: FormData) => Promise<void>
@@ -157,6 +157,19 @@ function BookingCard({ booking, tripId }: { booking: BookingView; tripId: string
       ) : null}
 
       {booking.notes ? <p className="mt-3 whitespace-pre-line text-[14px] leading-snug">{booking.notes}</p> : null}
+
+      {booking.fileName ? (
+        <a
+          href={`/viagens/${tripId}/reservas/${booking.id}/arquivo`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex items-center gap-3 rounded-2xl border-[1.5px] border-linha px-3 py-2.5 hover:border-oceano/40"
+        >
+          <IconReceipt className="h-5 w-5 shrink-0 text-turquesa-escuro" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{booking.fileName}</span>
+          <span className="shrink-0 text-[14px] font-bold text-turquesa-escuro">Abrir</span>
+        </a>
+      ) : null}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
         <span className="text-[13px] text-nevoa">{booking.addedBy}</span>

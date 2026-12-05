@@ -36,16 +36,10 @@ Toda viagem em grupo começa igual: um grupo no WhatsApp, cem links soltos, ning
 - **Gastos e Pix**: cada um lança o que pagou e escolhe com quem dividir, igual para todos ou com valores diferentes. O Viajaí mostra o saldo de cada pessoa e o caminho com menos Pix para todo mundo ficar quite, com a chave de quem recebe e o **Pix Copia e Cola já com o valor**. Quem pagou marca "Já paguei" e o saldo se ajusta.
 - **Lugares**: cole o link de um post do Instagram, de um vídeo do TikTok, do Google Maps ou de qualquer site e o lugar entra na lista com nome, foto e pino no mapa, quando o link deixa ler. Cada pessoa vota **Bora**, **Talvez** ou **Não**, e o mais votado ganha o selo de favorito do grupo. No Android, dá para mandar o link direto do Instagram ou do TikTok pelo botão Compartilhar, depois de instalar o app.
 - **Roteiro**: os lugares do grupo entram nos dias da viagem, com horário se quiser. Cada dia mostra as paradas na ordem, no mapa e com a distância entre elas, e abre a rota inteira no Google Maps. Os mais votados aparecem primeiro na hora de encaixar.
-- **Reservas**: voo, hospedagem, carro, ônibus ou barco e ingressos com código (com botão de copiar), datas, horários, local e o link da reserva. Hospedagem mostra quantas noites; o que já passou desce para o fim.
+- **Reservas**: voo, hospedagem, carro, ônibus ou barco e ingressos com código (com botão de copiar), datas, horários, local, link e o PDF ou a foto do voucher. Hospedagem mostra quantas noites; o que já passou desce para o fim.
 - **Listas**: a lista da viagem, com quem leva cada coisa ("Eu levo") e quanto já está pronto, e a sua lista pessoal, que só você vê.
 - **Perfil**: nome e chave Pix, visível só para quem viaja com você.
 - **Instalável** na tela inicial do celular.
-
-## Em construção
-
-| Parte | O que entra |
-| --- | --- |
-| PDF das reservas | Anexar o cartão de embarque ou o voucher direto na reserva |
 
 ## Identidade
 
@@ -84,7 +78,7 @@ Abra http://localhost:3000. O `.env.local` fica fora do Git.
 
 ## Configurar o Supabase
 
-1. **SQL Editor → New query**: cole e rode, nesta ordem, [`20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql), [`20261204120000_gastos.sql`](supabase/migrations/20261204120000_gastos.sql), [`20261205120000_lugares.sql`](supabase/migrations/20261205120000_lugares.sql), [`20261205130000_roteiro.sql`](supabase/migrations/20261205130000_roteiro.sql) e [`20261205140000_reservas.sql`](supabase/migrations/20261205140000_reservas.sql), da pasta `supabase/migrations`. A de lugares também cria o bucket `lugares` do Storage, onde ficam as fotos.
+1. **SQL Editor → New query**: cole e rode, nesta ordem, [`20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql), [`20261204120000_gastos.sql`](supabase/migrations/20261204120000_gastos.sql), [`20261205120000_lugares.sql`](supabase/migrations/20261205120000_lugares.sql), [`20261205130000_roteiro.sql`](supabase/migrations/20261205130000_roteiro.sql) e [`20261205140000_reservas.sql`](supabase/migrations/20261205140000_reservas.sql), da pasta `supabase/migrations`. A de lugares cria o bucket `lugares` do Storage, para as fotos, e a de reservas cria o bucket privado `reservas`, para os PDFs.
 2. **Project Settings → API Keys**: copie a URL do projeto e a **Publishable key** para o `.env.local` (e para a Vercel).
 3. **Authentication → URL Configuration**: Site URL com o endereço do app e, em Redirect URLs, `https://SEU-APP.vercel.app/**` e `http://localhost:3000/**`.
 4. **Quem consegue entrar**: sem SMTP próprio, o Supabase só envia e-mail para quem é da equipe do projeto. Para a família e os amigos, ative o **login com Google** (Authentication → Sign In / Providers) ou configure um SMTP (Resend e Brevo têm plano gratuito). Com SMTP, use o template [`supabase/templates/magic_link.html`](supabase/templates/magic_link.html) no e-mail de Magic Link: o link funciona em outro aparelho e o e-mail traz um código de 6 dígitos.
@@ -119,6 +113,7 @@ O plano gratuito da Vercel (Hobby) é para uso pessoal e não comercial, que é 
 - Convites com 122 bits aleatórios, validade de 7 dias e um link ativo por viagem.
 - A chave Pix de alguém só aparece para quem divide uma viagem com essa pessoa.
 - Gastos e acertos também só mudam por funções do banco: a soma das partes é sempre o total, valores ficam em centavos inteiros e só quem lançou, quem pagou ou quem organiza altera um gasto.
+- PDFs e fotos das reservas ficam num bucket privado, numa pasta por viagem. Só quem está na viagem envia, e o arquivo abre por um link assinado que vale um minuto.
 - A lista pessoal fica escondida pelo próprio banco: nem quem organiza a viagem consegue ler, marcar ou apagar a lista de outra pessoa.
 - Ninguém sai nem é removido da viagem com contas a acertar. Os gastos de quem já saiu ficam travados, para o saldo dessa pessoa não mudar depois.
 - O Pix Copia e Cola só é montado quando o tipo da chave é inequívoco. Um número de 11 dígitos que pode ser CPF ou celular não vira código, porque errar a chave é mandar dinheiro para outra pessoa.
@@ -129,7 +124,7 @@ O plano gratuito da Vercel (Hobby) é para uso pessoal e não comercial, que é 
 
 ## Testes do banco
 
-[`supabase/tests/`](supabase/tests) tem 266 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
+[`supabase/tests/`](supabase/tests) tem 278 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
 
 ```bash
 createdb viajai_test
@@ -157,7 +152,7 @@ app/                      rotas (Next.js App Router)
   viagens/[id]/gastos/    lançar e editar gasto
   viagens/[id]/lugares/   colar link, prévia, editar e votar
   viagens/[id]/roteiro/   pôr lugares nos dias
-  viagens/[id]/reservas/  nova reserva, editar e as listas
+  viagens/[id]/reservas/  nova reserva, editar, abrir o PDF e as listas
   compartilhar/           recebe links do botão Compartilhar do celular
   convite/[token]/        página do convite e imagem do WhatsApp
   perfil/                 nome e chave Pix

@@ -170,7 +170,7 @@ export async function listItinerary(tripId: string): Promise<ItineraryPlaceRow[]
 }
 
 const BOOKING_FIELDS =
-  'id, trip_id, kind, title, code, starts_on, starts_at, ends_on, ends_at, location, url, notes, created_by, created_at'
+  'id, trip_id, kind, title, code, starts_on, starts_at, ends_on, ends_at, location, url, notes, file_path, file_name, created_by, created_at'
 
 /** Reservas da viagem, ou `null` enquanto o banco não tiver a aba Reservas. */
 export async function listBookings(tripId: string): Promise<BookingRow[] | null> {
