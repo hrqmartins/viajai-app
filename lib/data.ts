@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { createClient } from './supabase/server'
-import type { ExpenseRow, InvitePreview, InviteRow, ProfileRow, SettlementRow, TripRow } from './types'
+import type { ExpenseRow, InvitePreview, InviteRow, PlaceRow, ProfileRow, SettlementRow, TripRow } from './types'
 
 // Todas as consultas passam pelo RLS: quem não participa recebe vazio.
 
@@ -98,4 +98,40 @@ export async function listSettlements(tripId: string): Promise<SettlementRow[]> 
     .order('created_at', { ascending: false })
   if (error) throw new Error(`Não foi possível carregar os acertos: ${error.message}`)
   return (data ?? []) as unknown as SettlementRow[]
+}
+
+const PLACE_FIELDS =
+  'id, trip_id, name, category, note, url, source, site_name, photo_path, lat, lng, created_by, created_at, place_votes(user_id, vote)'
+
+/** A tabela ainda não existe: o banco não recebeu a migração dos lugares. */
+function missingTable(error: { code?: string }): boolean {
+  return error.code === 'PGRST205' || error.code === '42P01'
+}
+
+/**
+ * Lugares da viagem com os votos. A ordem final é decidida na tela.
+ * Devolve `null` enquanto o banco não tiver a aba Lugares.
+ */
+export async function listPlaces(tripId: string): Promise<PlaceRow[] | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('places')
+    .select(PLACE_FIELDS)
+    .eq('trip_id', tripId)
+    .order('created_at', { ascending: false })
+  if (error) {
+    if (missingTable(error)) return null
+    throw new Error(`Não foi possível carregar os lugares: ${error.message}`)
+  }
+  return (data ?? []) as unknown as PlaceRow[]
+}
+
+export async function getPlace(placeId: string): Promise<PlaceRow | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('places').select(PLACE_FIELDS).eq('id', placeId).maybeSingle()
+  if (error) {
+    if (missingTable(error)) return null
+    throw new Error(`Não foi possível carregar o lugar: ${error.message}`)
+  }
+  return (data as unknown as PlaceRow | null) ?? null
 }

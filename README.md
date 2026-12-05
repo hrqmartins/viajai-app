@@ -34,6 +34,7 @@ Toda viagem em grupo começa igual: um grupo no WhatsApp, cem links soltos, ning
 - **Convite por link**: vale 7 dias, vai direto para o WhatsApp e mostra uma prévia com o nome da viagem e as rotas do grupo. Quem organiza pode gerar um link novo ou desativar o atual.
 - **Pessoas**: quem organiza e quem participa, chave Pix de cada um com botão de copiar, tornar organizador, remover e sair. A viagem nunca fica sem organizador.
 - **Gastos e Pix**: cada um lança o que pagou e escolhe com quem dividir, igual para todos ou com valores diferentes. O Viajaí mostra o saldo de cada pessoa e o caminho com menos Pix para todo mundo ficar quite, com a chave de quem recebe e o **Pix Copia e Cola já com o valor**. Quem pagou marca "Já paguei" e o saldo se ajusta.
+- **Lugares**: cole o link de um post do Instagram, de um vídeo do TikTok, do Google Maps ou de qualquer site e o lugar entra na lista com nome, foto e pino no mapa, quando o link deixa ler. Cada pessoa vota **Bora**, **Talvez** ou **Não**, e o mais votado ganha o selo de favorito do grupo. No Android, dá para mandar o link direto do Instagram ou do TikTok pelo botão Compartilhar, depois de instalar o app.
 - **Roteiro**: os dias da viagem como paradas de uma rota.
 - **Perfil**: nome e chave Pix, visível só para quem viaja com você.
 - **Instalável** na tela inicial do celular.
@@ -42,7 +43,6 @@ Toda viagem em grupo começa igual: um grupo no WhatsApp, cem links soltos, ning
 
 | Parte | O que entra |
 | --- | --- |
-| Lugares | Colar link do Instagram, TikTok, Google Maps ou de um site; foto automática e votos (Bora, Talvez, Não) |
 | Roteiro e mapa | Lugares aprovados em cada dia e rota no mapa |
 | Reservas | Passagens e hospedagem com PDF, lista da viagem e lista pessoal |
 
@@ -66,6 +66,7 @@ Títulos em [Gabarito](https://fonts.google.com/specimen/Gabarito), texto em [At
 - [Next.js 16](https://nextjs.org) (App Router, Server Actions) e React 19
 - [Supabase](https://supabase.com): Postgres com Row Level Security e login
 - [Tailwind CSS 4](https://tailwindcss.com)
+- Mapinhas dos lugares com os mapas do [OpenStreetMap](https://www.openstreetmap.org/copyright), sem biblioteca de mapa
 - [Vercel](https://vercel.com) para publicar, com uma tarefa diária que impede o Supabase gratuito de pausar
 
 ## Rodar no computador
@@ -82,7 +83,7 @@ Abra http://localhost:3000. O `.env.local` fica fora do Git.
 
 ## Configurar o Supabase
 
-1. **SQL Editor → New query**: cole e rode, nesta ordem, [`20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql) e [`20261204120000_gastos.sql`](supabase/migrations/20261204120000_gastos.sql), da pasta `supabase/migrations`.
+1. **SQL Editor → New query**: cole e rode, nesta ordem, [`20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql), [`20261204120000_gastos.sql`](supabase/migrations/20261204120000_gastos.sql) e [`20261205120000_lugares.sql`](supabase/migrations/20261205120000_lugares.sql), da pasta `supabase/migrations`. A última também cria o bucket `lugares` do Storage, onde ficam as fotos.
 2. **Project Settings → API Keys**: copie a URL do projeto e a **Publishable key** para o `.env.local` (e para a Vercel).
 3. **Authentication → URL Configuration**: Site URL com o endereço do app e, em Redirect URLs, `https://SEU-APP.vercel.app/**` e `http://localhost:3000/**`.
 4. **Quem consegue entrar**: sem SMTP próprio, o Supabase só envia e-mail para quem é da equipe do projeto. Para a família e os amigos, ative o **login com Google** (Authentication → Sign In / Providers) ou configure um SMTP (Resend e Brevo têm plano gratuito). Com SMTP, use o template [`supabase/templates/magic_link.html`](supabase/templates/magic_link.html) no e-mail de Magic Link: o link funciona em outro aparelho e o e-mail traz um código de 6 dígitos.
@@ -119,20 +120,24 @@ O plano gratuito da Vercel (Hobby) é para uso pessoal e não comercial, que é 
 - Gastos e acertos também só mudam por funções do banco: a soma das partes é sempre o total, valores ficam em centavos inteiros e só quem lançou, quem pagou ou quem organiza altera um gasto.
 - Ninguém sai nem é removido da viagem com contas a acertar. Os gastos de quem já saiu ficam travados, para o saldo dessa pessoa não mudar depois.
 - O Pix Copia e Cola só é montado quando o tipo da chave é inequívoco. Um número de 11 dígitos que pode ser CPF ou celular não vira código, porque errar a chave é mandar dinheiro para outra pessoa.
+- Links colados são lidos pelo servidor com cuidado: só `http` e `https` nas portas padrão, nenhum endereço da rede interna (cada redirecionamento é conferido de novo), tempo e tamanho limitados. O app se apresenta como `ViajaiBot`; quando um site pede login, como o Instagram costuma fazer, a pessoa digita o nome do lugar.
+- Fotos de lugares ficam no Storage com nome aleatório, numa pasta por viagem, e só quem está na viagem pode enviar ou apagar. A imagem só é aceita se os primeiros bytes forem de JPG, PNG, WebP, GIF ou AVIF. A prévia da foto antes de salvar passa por uma rota do app que só atende quem está logado.
 - Sessão validada no servidor com `getClaims()` e redirecionamento depois do login só para caminhos internos.
 - Nenhuma chave no repositório: o app usa só a URL do projeto e a chave publicável, lidas das variáveis de ambiente. A senha do banco nunca entra no app.
 
 ## Testes do banco
 
-[`supabase/tests/`](supabase/tests) tem 149 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
+[`supabase/tests/`](supabase/tests) tem 202 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
 
 ```bash
 createdb viajai_test
 psql -d viajai_test -f supabase/tests/00_supabase_stub.sql
 psql -d viajai_test -f supabase/migrations/20261202000000_fase1_base.sql
 psql -d viajai_test -f supabase/migrations/20261204120000_gastos.sql
+psql -d viajai_test -f supabase/migrations/20261205120000_lugares.sql
 psql -d viajai_test -f supabase/tests/20_fase1_test.sql
 psql -d viajai_test -f supabase/tests/30_gastos_test.sql
+psql -d viajai_test -f supabase/tests/40_lugares_test.sql
 ```
 
 ## Estrutura
@@ -144,12 +149,15 @@ app/                      rotas (Next.js App Router)
   viagens/                suas viagens e nova viagem
   viagens/[id]/(abas)/    lugares, roteiro, gastos, reservas, pessoas
   viagens/[id]/gastos/    lançar e editar gasto
+  viagens/[id]/lugares/   colar link, prévia, editar e votar
+  compartilhar/           recebe links do botão Compartilhar do celular
   convite/[token]/        página do convite e imagem do WhatsApp
   perfil/                 nome e chave Pix
   api/keepalive/          tarefa diária
+  api/imagem/             prévia da foto de um link, só para quem está logado
 components/               cartão da viagem, rotas, logo, telas
-lib/                      Supabase, datas, dinheiro, Pix, validação, geometria da marca
-supabase/                 migração, template de e-mail e testes
+lib/                      Supabase, datas, dinheiro, Pix, leitura de links, validação, geometria da marca
+supabase/                 migrações, template de e-mail e testes
 docs/marca/               logo e ilustrações deste README
 proxy.ts                  renova a sessão a cada requisição
 ```

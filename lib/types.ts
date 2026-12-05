@@ -74,6 +74,28 @@ export type SettlementRow = {
   created_at: string
 }
 
+export type PlaceVoteRow = {
+  user_id: string
+  vote: string
+}
+
+export type PlaceRow = {
+  id: string
+  trip_id: string
+  name: string
+  category: string
+  note: string | null
+  url: string | null
+  source: string
+  site_name: string | null
+  photo_path: string | null
+  lat: number | null
+  lng: number | null
+  created_by: string | null
+  created_at: string
+  place_votes: PlaceVoteRow[]
+}
+
 /** Pessoa como aparece nos avatares e listas. */
 export type Person = {
   id: string

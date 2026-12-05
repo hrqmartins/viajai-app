@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { tripDays, weekdayDate } from '@/lib/trips'
 import { buttonClass, cardClass } from '@/lib/ui'
-import { IconPin, IconTicket } from '../icons'
+import { IconTicket } from '../icons'
 import { PinMark } from '../Logo'
 
 function capitalizeFirst(text: string): string {
@@ -42,21 +42,6 @@ export function ComingSoon({
         Essa parte chega na próxima versão do Viajaí.
       </p>
     </section>
-  )
-}
-
-export function PlacesPreview() {
-  return (
-    <ComingSoon
-      icon={<IconPin className="h-5 w-5" />}
-      title="Lugares do grupo"
-      text="Aqui o grupo junta as ideias de passeio, comida e praia, com foto, e vota no que entra na viagem."
-      items={[
-        'Cole um link do Instagram, TikTok, Google Maps ou de um site',
-        'O lugar aparece com nome, foto e pino no mapa',
-        'Cada pessoa vota: Bora, Talvez ou Não',
-      ]}
-    />
   )
 }
 

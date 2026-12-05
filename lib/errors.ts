@@ -21,6 +21,10 @@ const MESSAGES: Record<string, string> = {
   shares_mismatch: 'A soma das partes precisa dar o total do gasto.',
   invalid_amount: 'O valor precisa ser maior que zero e de até R$ 1.000.000,00.',
   invalid_settlement: 'Não deu para registrar esse acerto. Atualize a página e tente de novo.',
+  place_not_found: 'Esse lugar não existe mais. Talvez alguém tenha apagado.',
+  invalid_vote: 'Esse voto não existe. Escolha Bora, Talvez ou Não.',
+  invalid_photo: 'Não deu para guardar a foto desse lugar. Tente de novo.',
+  too_many_places: 'Essa viagem já tem 300 lugares, o limite do Viajaí. Apague alguns para sugerir mais.',
 }
 
 type DbError = { message?: string; code?: string } | null | undefined
