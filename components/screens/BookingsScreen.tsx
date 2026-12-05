@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { bookingKindLabel, type BookingView, type BookingsView, type ChecklistItemView } from '@/lib/bookings'
 import { alertClass, buttonClass, cardClass, inputBase } from '@/lib/ui'
-import { Avatar } from '../Avatar'
 import { CopyButton } from '../CopyButton'
 import { BookingKindIcon } from '../BookingKindIcon'
-import { IconCheck, IconExternal, IconPlus, IconReceipt } from '../icons'
+import { ChecklistRow } from '../ChecklistRow'
+import { IconExternal, IconPlus, IconReceipt } from '../icons'
 import { PinMark } from '../Logo'
 
 type FormAction = (formData: FormData) => Promise<void>
@@ -196,67 +196,14 @@ function ChecklistItems({ items, actions, shared }: { items: ChecklistItemView[]
   return (
     <ul className={`${cardClass} mt-3 divide-y divide-linha`}>
       {items.map((item) => (
-        <li key={item.id} className="flex items-center gap-3 px-3 py-2">
-          <form action={actions.setDone}>
-            <input type="hidden" name="item_id" value={item.id} />
-            <input type="hidden" name="done" value={item.done ? '0' : '1'} />
-            <button
-              type="submit"
-              aria-label={item.done ? `Desmarcar ${item.body}` : `Marcar ${item.body} como pronto`}
-              aria-pressed={item.done}
-              className={`grid h-11 w-11 place-items-center rounded-full`}
-            >
-              <span
-                className={`grid h-7 w-7 place-items-center rounded-lg border-2 ${
-                  item.done ? 'border-turquesa-escuro bg-turquesa-escuro text-papel' : 'border-linha bg-papel'
-                }`}
-              >
-                {item.done ? <IconCheck className="h-4 w-4" /> : null}
-              </span>
-            </button>
-          </form>
-
-          <div className="min-w-0 flex-1">
-            <p className={`text-[16px] leading-snug ${item.done ? 'text-nevoa line-through decoration-2' : ''}`}>{item.body}</p>
-            {shared && item.assignee ? (
-              <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-nevoa">
-                <Avatar person={item.assignee} size={18} />
-                {item.mine ? 'Você leva' : `${item.assignee.name.split(/\s+/)[0]} leva`}
-              </p>
-            ) : null}
-          </div>
-
-          {shared && !item.assignee && !item.done ? (
-            <form action={actions.claim}>
-              <input type="hidden" name="item_id" value={item.id} />
-              <input type="hidden" name="claim" value="1" />
-              <button type="submit" className={buttonClass('ghost', 'h-9 whitespace-nowrap px-3 text-[14px]')}>
-                Eu levo
-              </button>
-            </form>
-          ) : null}
-          {shared && item.canRelease ? (
-            <form action={actions.claim}>
-              <input type="hidden" name="item_id" value={item.id} />
-              <input type="hidden" name="claim" value="0" />
-              <button type="submit" className="min-h-11 px-1 text-[13px] font-bold text-nevoa underline underline-offset-4">
-                Soltar
-              </button>
-            </form>
-          ) : null}
-          {item.canDelete ? (
-            <form action={actions.remove}>
-              <input type="hidden" name="item_id" value={item.id} />
-              <button
-                type="submit"
-                aria-label={`Apagar ${item.body}`}
-                className="grid h-11 w-9 place-items-center rounded-full text-nevoa hover:text-perigo"
-              >
-                <IconPlus className="h-4 w-4 rotate-45" />
-              </button>
-            </form>
-          ) : null}
-        </li>
+        <ChecklistRow
+          key={item.id}
+          item={item}
+          shared={shared}
+          setDone={actions.setDone}
+          claim={actions.claim}
+          remove={actions.remove}
+        />
       ))}
     </ul>
   )
