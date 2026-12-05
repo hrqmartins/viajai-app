@@ -32,4 +32,6 @@ export async function schedulePlace(tripId: string, formData: FormData): Promise
     const code = ['day_outside_trip', 'trip_without_dates', 'place_not_found'].includes(error.message) ? error.message : 'falhou'
     redirect(`${here}${backDay ? '&' : '?'}erro=${code}`)
   }
+  // Mudou a parada de dia: abre o dia novo, onde ela está agora.
+  if (input.day && input.day !== backDay) redirect(`${path}?dia=${input.day}`)
 }

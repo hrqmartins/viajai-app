@@ -6,6 +6,7 @@ import { IconChevronDown, IconExternal } from '../icons'
 import { PinMark } from '../Logo'
 import { PlaceCategoryIcon } from '../PlaceCategoryIcon'
 import { RouteMap } from '../RouteMap'
+import { ScrollToCurrent } from '../ScrollToCurrent'
 
 type ScheduleAction = (formData: FormData) => Promise<void>
 
@@ -56,7 +57,7 @@ export function ItineraryScreen({
 function DayPicker({ days, selected, tripId }: { days: ItineraryDay[]; selected: string; tripId: string }) {
   if (days.length === 1) return null
   return (
-    <nav aria-label="Dias da viagem" className="-mx-5 mt-4 overflow-x-auto px-5 pb-1">
+    <ScrollToCurrent label="Dias da viagem" className="relative -mx-5 mt-4 overflow-x-auto px-5 pb-1">
       <ol className="flex gap-2">
         {days.map((day) => {
           const active = day.date === selected
@@ -80,7 +81,7 @@ function DayPicker({ days, selected, tripId }: { days: ItineraryDay[]; selected:
           )
         })}
       </ol>
-    </nav>
+    </ScrollToCurrent>
   )
 }
 
