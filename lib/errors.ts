@@ -27,6 +27,11 @@ const MESSAGES: Record<string, string> = {
   too_many_places: 'Essa viagem já tem 300 lugares, o limite do Viajaí. Apague alguns para sugerir mais.',
   trip_without_dates: 'Defina as datas da viagem para montar o roteiro.',
   day_outside_trip: 'Esse dia está fora das datas da viagem. Atualize a página e escolha outro.',
+  booking_not_found: 'Essa reserva não existe mais. Talvez alguém tenha apagado.',
+  too_many_bookings: 'Essa viagem já tem 200 reservas, o limite do Viajaí.',
+  invalid_assignee: 'Só dá para passar o item para quem está na viagem.',
+  item_not_found: 'Esse item não existe mais. Talvez alguém tenha apagado.',
+  too_many_items: 'Essa lista já tem 300 itens, o limite do Viajaí.',
 }
 
 type DbError = { message?: string; code?: string } | null | undefined

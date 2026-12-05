@@ -1,6 +1,8 @@
 import { cache } from 'react'
 import { createClient } from './supabase/server'
 import type {
+  BookingRow,
+  ChecklistItemRow,
   ExpenseRow,
   InvitePreview,
   InviteRow,
@@ -165,4 +167,43 @@ export async function listItinerary(tripId: string): Promise<ItineraryPlaceRow[]
     throw new Error(`Não foi possível carregar o roteiro: ${error.message}`)
   }
   return (data ?? []) as unknown as ItineraryPlaceRow[]
+}
+
+const BOOKING_FIELDS =
+  'id, trip_id, kind, title, code, starts_on, starts_at, ends_on, ends_at, location, url, notes, created_by, created_at'
+
+/** Reservas da viagem, ou `null` enquanto o banco não tiver a aba Reservas. */
+export async function listBookings(tripId: string): Promise<BookingRow[] | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('bookings').select(BOOKING_FIELDS).eq('trip_id', tripId)
+  if (error) {
+    if (missingTable(error)) return null
+    throw new Error(`Não foi possível carregar as reservas: ${error.message}`)
+  }
+  return (data ?? []) as unknown as BookingRow[]
+}
+
+export async function getBooking(bookingId: string): Promise<BookingRow | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('bookings').select(BOOKING_FIELDS).eq('id', bookingId).maybeSingle()
+  if (error) {
+    if (missingTable(error)) return null
+    throw new Error(`Não foi possível carregar a reserva: ${error.message}`)
+  }
+  return (data as unknown as BookingRow | null) ?? null
+}
+
+/** Lista da viagem e a lista pessoal de quem está vendo (o banco esconde as outras). */
+export async function listChecklist(tripId: string): Promise<ChecklistItemRow[] | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('checklist_items')
+    .select('id, trip_id, owner_id, body, assignee_id, done, created_by, created_at')
+    .eq('trip_id', tripId)
+    .order('created_at', { ascending: true })
+  if (error) {
+    if (missingTable(error)) return null
+    throw new Error(`Não foi possível carregar as listas: ${error.message}`)
+  }
+  return (data ?? []) as unknown as ChecklistItemRow[]
 }

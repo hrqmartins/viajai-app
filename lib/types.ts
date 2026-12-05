@@ -109,3 +109,31 @@ export type Person = {
   name: string
   avatarUrl?: string | null
 }
+
+export type BookingRow = {
+  id: string
+  trip_id: string
+  kind: string
+  title: string
+  code: string | null
+  starts_on: string | null
+  starts_at: string | null
+  ends_on: string | null
+  ends_at: string | null
+  location: string | null
+  url: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export type ChecklistItemRow = {
+  id: string
+  trip_id: string
+  owner_id: string | null
+  body: string
+  assignee_id: string | null
+  done: boolean
+  created_by: string | null
+  created_at: string
+}

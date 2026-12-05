@@ -284,3 +284,23 @@ export function IconExternal({ className }: IconProps) {
     </svg>
   )
 }
+
+export function IconPlane({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <path d="M10.2 13.8 4.5 11.4l1.4-1.4 6.3.7 3.9-3.9a1.9 1.9 0 0 1 2.7 2.7l-3.9 3.9.7 6.3-1.4 1.4-2.4-5.7" />
+      <path d="m8.6 15.4-2.1 2.1-2.4-.6 1.6-1.6" />
+    </svg>
+  )
+}
+
+export function IconBus({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...stroke}>
+      <rect x="5" y="3.5" width="14" height="14" rx="2.6" />
+      <path d="M5 11.5h14M8.2 17.5v2.6M15.8 17.5v2.6" />
+      <circle cx="8.6" cy="14.6" r=".4" />
+      <circle cx="15.4" cy="14.6" r=".4" />
+    </svg>
+  )
+}
