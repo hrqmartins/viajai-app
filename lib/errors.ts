@@ -25,6 +25,8 @@ const MESSAGES: Record<string, string> = {
   invalid_vote: 'Esse voto não existe. Escolha Bora, Talvez ou Não.',
   invalid_photo: 'Não deu para guardar a foto desse lugar. Tente de novo.',
   too_many_places: 'Essa viagem já tem 300 lugares, o limite do Viajaí. Apague alguns para sugerir mais.',
+  trip_without_dates: 'Defina as datas da viagem para montar o roteiro.',
+  day_outside_trip: 'Esse dia está fora das datas da viagem. Atualize a página e escolha outro.',
 }
 
 type DbError = { message?: string; code?: string } | null | undefined

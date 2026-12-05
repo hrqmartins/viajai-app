@@ -144,8 +144,11 @@ export type MapTile = { key: string; url: string; left: number; top: number }
 /** Tiles que cobrem uma janela width×height centrada no ponto (left/top relativos ao canto da janela). */
 export function tilesAround(lat: number, lng: number, zoom: number, width: number, height: number): MapTile[] {
   const center = worldPixel(lat, lng, zoom)
-  const originX = center.x - width / 2
-  const originY = center.y - height / 2
+  return tilesFrom(center.x - width / 2, center.y - height / 2, zoom, width, height)
+}
+
+/** Tiles que cobrem a janela width×height cujo canto de cima à esquerda é (originX, originY). */
+export function tilesFrom(originX: number, originY: number, zoom: number, width: number, height: number): MapTile[] {
   const count = 2 ** zoom
   const tiles: MapTile[] = []
   for (let ty = Math.floor(originY / TILE_SIZE); ty <= Math.floor((originY + height - 1) / TILE_SIZE); ty += 1) {

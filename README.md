@@ -35,7 +35,7 @@ Toda viagem em grupo começa igual: um grupo no WhatsApp, cem links soltos, ning
 - **Pessoas**: quem organiza e quem participa, chave Pix de cada um com botão de copiar, tornar organizador, remover e sair. A viagem nunca fica sem organizador.
 - **Gastos e Pix**: cada um lança o que pagou e escolhe com quem dividir, igual para todos ou com valores diferentes. O Viajaí mostra o saldo de cada pessoa e o caminho com menos Pix para todo mundo ficar quite, com a chave de quem recebe e o **Pix Copia e Cola já com o valor**. Quem pagou marca "Já paguei" e o saldo se ajusta.
 - **Lugares**: cole o link de um post do Instagram, de um vídeo do TikTok, do Google Maps ou de qualquer site e o lugar entra na lista com nome, foto e pino no mapa, quando o link deixa ler. Cada pessoa vota **Bora**, **Talvez** ou **Não**, e o mais votado ganha o selo de favorito do grupo. No Android, dá para mandar o link direto do Instagram ou do TikTok pelo botão Compartilhar, depois de instalar o app.
-- **Roteiro**: os dias da viagem como paradas de uma rota.
+- **Roteiro**: os lugares do grupo entram nos dias da viagem, com horário se quiser. Cada dia mostra as paradas na ordem, no mapa e com a distância entre elas, e abre a rota inteira no Google Maps. Os mais votados aparecem primeiro na hora de encaixar.
 - **Perfil**: nome e chave Pix, visível só para quem viaja com você.
 - **Instalável** na tela inicial do celular.
 
@@ -43,7 +43,6 @@ Toda viagem em grupo começa igual: um grupo no WhatsApp, cem links soltos, ning
 
 | Parte | O que entra |
 | --- | --- |
-| Roteiro e mapa | Lugares aprovados em cada dia e rota no mapa |
 | Reservas | Passagens e hospedagem com PDF, lista da viagem e lista pessoal |
 
 ## Identidade
@@ -83,7 +82,7 @@ Abra http://localhost:3000. O `.env.local` fica fora do Git.
 
 ## Configurar o Supabase
 
-1. **SQL Editor → New query**: cole e rode, nesta ordem, [`20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql), [`20261204120000_gastos.sql`](supabase/migrations/20261204120000_gastos.sql) e [`20261205120000_lugares.sql`](supabase/migrations/20261205120000_lugares.sql), da pasta `supabase/migrations`. A última também cria o bucket `lugares` do Storage, onde ficam as fotos.
+1. **SQL Editor → New query**: cole e rode, nesta ordem, [`20261202000000_fase1_base.sql`](supabase/migrations/20261202000000_fase1_base.sql), [`20261204120000_gastos.sql`](supabase/migrations/20261204120000_gastos.sql), [`20261205120000_lugares.sql`](supabase/migrations/20261205120000_lugares.sql) e [`20261205130000_roteiro.sql`](supabase/migrations/20261205130000_roteiro.sql), da pasta `supabase/migrations`. A de lugares também cria o bucket `lugares` do Storage, onde ficam as fotos.
 2. **Project Settings → API Keys**: copie a URL do projeto e a **Publishable key** para o `.env.local` (e para a Vercel).
 3. **Authentication → URL Configuration**: Site URL com o endereço do app e, em Redirect URLs, `https://SEU-APP.vercel.app/**` e `http://localhost:3000/**`.
 4. **Quem consegue entrar**: sem SMTP próprio, o Supabase só envia e-mail para quem é da equipe do projeto. Para a família e os amigos, ative o **login com Google** (Authentication → Sign In / Providers) ou configure um SMTP (Resend e Brevo têm plano gratuito). Com SMTP, use o template [`supabase/templates/magic_link.html`](supabase/templates/magic_link.html) no e-mail de Magic Link: o link funciona em outro aparelho e o e-mail traz um código de 6 dígitos.
@@ -127,7 +126,7 @@ O plano gratuito da Vercel (Hobby) é para uso pessoal e não comercial, que é 
 
 ## Testes do banco
 
-[`supabase/tests/`](supabase/tests) tem 202 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
+[`supabase/tests/`](supabase/tests) tem 224 verificações das regras acima. Rode num PostgreSQL 15+ vazio, nunca no projeto do Supabase:
 
 ```bash
 createdb viajai_test
@@ -135,9 +134,11 @@ psql -d viajai_test -f supabase/tests/00_supabase_stub.sql
 psql -d viajai_test -f supabase/migrations/20261202000000_fase1_base.sql
 psql -d viajai_test -f supabase/migrations/20261204120000_gastos.sql
 psql -d viajai_test -f supabase/migrations/20261205120000_lugares.sql
+psql -d viajai_test -f supabase/migrations/20261205130000_roteiro.sql
 psql -d viajai_test -f supabase/tests/20_fase1_test.sql
 psql -d viajai_test -f supabase/tests/30_gastos_test.sql
 psql -d viajai_test -f supabase/tests/40_lugares_test.sql
+psql -d viajai_test -f supabase/tests/50_roteiro_test.sql
 ```
 
 ## Estrutura
@@ -150,6 +151,7 @@ app/                      rotas (Next.js App Router)
   viagens/[id]/(abas)/    lugares, roteiro, gastos, reservas, pessoas
   viagens/[id]/gastos/    lançar e editar gasto
   viagens/[id]/lugares/   colar link, prévia, editar e votar
+  viagens/[id]/roteiro/   pôr lugares nos dias
   compartilhar/           recebe links do botão Compartilhar do celular
   convite/[token]/        página do convite e imagem do WhatsApp
   perfil/                 nome e chave Pix

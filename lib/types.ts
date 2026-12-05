@@ -96,6 +96,13 @@ export type PlaceRow = {
   place_votes: PlaceVoteRow[]
 }
 
+/** Lugar com o dia e o horário do roteiro. */
+export type ItineraryPlaceRow = PlaceRow & {
+  day: string | null
+  start_time: string | null
+  scheduled_at: string | null
+}
+
 /** Pessoa como aparece nos avatares e listas. */
 export type Person = {
   id: string

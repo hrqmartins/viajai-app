@@ -1,6 +1,15 @@
 import { cache } from 'react'
 import { createClient } from './supabase/server'
-import type { ExpenseRow, InvitePreview, InviteRow, PlaceRow, ProfileRow, SettlementRow, TripRow } from './types'
+import type {
+  ExpenseRow,
+  InvitePreview,
+  InviteRow,
+  ItineraryPlaceRow,
+  PlaceRow,
+  ProfileRow,
+  SettlementRow,
+  TripRow,
+} from './types'
 
 // Todas as consultas passam pelo RLS: quem não participa recebe vazio.
 
@@ -108,6 +117,11 @@ function missingTable(error: { code?: string }): boolean {
   return error.code === 'PGRST205' || error.code === '42P01'
 }
 
+/** Coluna que ainda não existe: o banco não recebeu a migração do roteiro. */
+function missingColumn(error: { code?: string }): boolean {
+  return error.code === '42703' || error.code === 'PGRST204'
+}
+
 /**
  * Lugares da viagem com os votos. A ordem final é decidida na tela.
  * Devolve `null` enquanto o banco não tiver a aba Lugares.
@@ -134,4 +148,21 @@ export async function getPlace(placeId: string): Promise<PlaceRow | null> {
     throw new Error(`Não foi possível carregar o lugar: ${error.message}`)
   }
   return (data as unknown as PlaceRow | null) ?? null
+}
+
+/**
+ * Lugares com dia e horário, para o roteiro.
+ * Devolve `null` enquanto o banco não tiver os lugares ou o roteiro.
+ */
+export async function listItinerary(tripId: string): Promise<ItineraryPlaceRow[] | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('places')
+    .select(`${PLACE_FIELDS}, day, start_time, scheduled_at`)
+    .eq('trip_id', tripId)
+  if (error) {
+    if (missingTable(error) || missingColumn(error)) return null
+    throw new Error(`Não foi possível carregar o roteiro: ${error.message}`)
+  }
+  return (data ?? []) as unknown as ItineraryPlaceRow[]
 }
