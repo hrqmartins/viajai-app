@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { PLACE_CATEGORIES, type PlaceView, type PlacesView } from '@/lib/places'
 import { buttonClass, cardClass, inputBase } from '@/lib/ui'
 import { AvatarStack } from '../Avatar'
-import { IconExternal, IconPin, IconPlus } from '../icons'
+import { IconCalendar, IconExternal, IconPin, IconPlus } from '../icons'
 import { PinMark } from '../Logo'
 import { MapThumb } from '../MapThumb'
 import { PlaceCategoryTile } from '../PlaceCategoryIcon'
@@ -102,6 +102,18 @@ function PlaceCard({ place, tripId, voteAction }: { place: PlaceView; tripId: st
           </p>
           {place.note ? <p className="mt-1 line-clamp-2 text-[14px] leading-snug">{place.note}</p> : null}
           <p className="mt-1 text-[13px] text-nevoa">{place.addedLine}</p>
+          {place.scheduled ? (
+            <Link
+              href={`/viagens/${tripId}/roteiro?dia=${place.scheduled.day}`}
+              className="mt-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-espuma px-2.5 text-[13px] font-bold text-turquesa-escuro hover:bg-turquesa-claro"
+            >
+              <IconCalendar className="h-3.5 w-3.5" />
+              <span aria-hidden="true">{place.scheduled.label} no roteiro</span>
+              <span className="sr-only">
+                No roteiro: {place.scheduled.label}, {place.scheduled.date}
+              </span>
+            </Link>
+          ) : null}
         </div>
       </div>
 

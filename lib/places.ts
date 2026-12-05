@@ -1,4 +1,4 @@
-import { daysBetween, firstName, memberToPerson, sortMembers } from './trips'
+import { daysBetween, firstName, memberToPerson, sortMembers, weekdayDate } from './trips'
 import type { MemberRow, Person, PlaceRow } from './types'
 
 // ---------------------------------------------------------------------------
@@ -201,6 +201,8 @@ export type PlaceView = {
   boraPeople: Person[]
   canEdit: boolean
   favorite: boolean
+  /** Dia do roteiro em que o lugar está ("Dia 2", "dom, 14 fev"), se estiver. */
+  scheduled: { day: string; label: string; date: string } | null
 }
 
 export type PlacesView = {
@@ -231,6 +233,18 @@ function localDate(timestamp: string): string {
   }).format(new Date(timestamp))
 }
 
+/** Em que dia do roteiro o lugar está, se a linha trouxer o dia e ele estiver nas datas. */
+function scheduleOf(
+  place: PlaceRow & { day?: string | null },
+  startDate: string | null,
+  endDate: string | null,
+): { day: string; label: string; date: string } | null {
+  if (!place.day || !startDate) return null
+  const index = daysBetween(startDate, place.day)
+  if (index < 0 || place.day > (endDate ?? startDate)) return null
+  return { day: place.day, label: `Dia ${index + 1}`, date: weekdayDate(place.day) }
+}
+
 export function addedAgo(timestamp: string, today: string): string {
   const days = daysBetween(localDate(timestamp), today)
   if (days <= 0) return 'hoje'
@@ -250,6 +264,8 @@ export function buildPlacesView({
   photoBase,
   sort,
   filter,
+  startDate = null,
+  endDate = null,
 }: {
   tripId: string
   members: MemberRow[]
@@ -260,6 +276,9 @@ export function buildPlacesView({
   photoBase: string | undefined
   sort: PlacesSort
   filter: PlacesFilter
+  /** Datas da viagem, para mostrar em que dia do roteiro cada lugar está. */
+  startDate?: string | null
+  endDate?: string | null
 }): PlacesView {
   const sorted = sortMembers(members)
   const people = new Map(sorted.map((member) => [member.user_id, memberToPerson(member)]))
@@ -298,6 +317,7 @@ export function buildPlacesView({
       boraPeople,
       canEdit: place.created_by === myId || isOrganizer,
       favorite: false,
+      scheduled: scheduleOf(place, startDate, endDate),
     }
     return { view, createdAt: place.created_at }
   })

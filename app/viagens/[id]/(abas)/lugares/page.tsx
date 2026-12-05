@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { PinMark } from '@/components/Logo'
 import { PlacesScreen } from '@/components/screens/PlacesScreen'
 import { requireUser } from '@/lib/auth'
-import { getTrip, listPlaces } from '@/lib/data'
+import { getTrip, listItinerary, listPlaces } from '@/lib/data'
 import { buildPlacesView } from '@/lib/places'
 import { todayISO } from '@/lib/trips'
 import { cardClass } from '@/lib/ui'
@@ -21,8 +21,10 @@ export default async function PlacesPage({
   if (!isUuid(id)) notFound()
   const user = await requireUser(`/viagens/${id}/lugares`)
 
-  const [trip, places, query] = await Promise.all([getTrip(id), listPlaces(id), searchParams])
+  // Com o roteiro no banco, os lugares já vêm com o dia; sem ele, só os lugares.
+  const [trip, withDays, query] = await Promise.all([getTrip(id), listItinerary(id), searchParams])
   if (!trip) notFound()
+  const places = withDays ?? (await listPlaces(id))
   if (places === null) return <PlacesWarmingUp />
 
   const view = buildPlacesView({
@@ -35,6 +37,8 @@ export default async function PlacesPage({
     photoBase: process.env.NEXT_PUBLIC_SUPABASE_URL,
     sort: firstParam(query.ordem) === 'recentes' ? 'recentes' : 'votos',
     filter: firstParam(query.filtro) === 'sem-voto' ? 'sem-voto' : 'todos',
+    startDate: trip.start_date,
+    endDate: trip.end_date,
   })
 
   return <PlacesScreen view={view} voteAction={votePlace.bind(null, trip.id)} />
